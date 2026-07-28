@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#090909" />
+  <title>Meyden Live Studio V1</title>
+  <style>
+    :root{
+      --bg:#080808;
+      --panel:#111214;
+      --panel2:#17181b;
+      --line:#2a2c31;
+      --text:#f7f7f7;
+      --muted:#9b9fa8;
+      --accent:#ff3b30;
+      --accent2:#ff6b3d;
+      --green:#31d158;
+      --yellow:#ffd60a;
+      --blue:#0a84ff;
+      --shadow:0 18px 50px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at 20% 0%,rgba(255,59,48,.12),transparent 35%),
+        linear-gradient(180deg,#0b0b0c 0%,#070707 100%);
+      overflow-x:hidden;
+    }
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    .app{min-height:100%;display:grid;grid-template-rows:auto 1fr}
+    header{
+      position:sticky;top:0;z-index:50;
+      display:flex;align-items:center;justify-content:space-between;
+      gap:14px;padding:14px 18px;
+      border-bottom:1px solid var(--line);
+      background:rgba(8,8,8,.88);backdrop-filter:blur(18px);
+    }
+    .brand{display:flex;align-items:center;gap:12px;min-width:0}
+    .mark{
+      width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+      font-weight:900;letter-spacing:-1px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      box-shadow:0 10px 30px rgba(255,59,48,.25);
+    }
+    .brand h1{margin:0;font-size:16px;letter-spacing:.03em}
+    .brand p{margin:3px 0 0;color:var(--muted);font-size:12px}
+    .top-actions{display:flex;gap:8px;align-items:center}
+    .status-pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:9px 12px;border-radius:999px;background:var(--panel);
+      border:1px solid var(--line);font-size:12px;color:var(--muted)
+    }
+    .dot{width:9px;height:9px;border-radius:50%;background:#555}
+    .dot.ready{background:var(--green);box-shadow:0 0 0 5px rgba(49,209,88,.1)}
+    .dot.live{background:var(--accent);box-shadow:0 0 0 5px rgba(255,59,48,.14);animation:pulse 1.2s infinite}
+    @keyframes pulse{50%{transform:scale(1.15)}}
+    .layout{
+      display:grid;
+      grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(280px,330px);
+      gap:14px;padding:14px;
+      align-items:start;
+    }
+    .panel{
+      background:linear-gradient(180deg,rgba(24,25,28,.96),rgba(15,16,18,.96));
+      border:1px solid var(--line);border-radius:var(--radius);
+      box-shadow:var(--shadow);overflow:hidden;
+    }
+    .panel-head{padding:14px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+    .panel-head h2{font-size:13px;margin:0;letter-spacing:.08em;text-transform:uppercase}
+    .panel-body{padding:14px}
+    .stack{display:grid;gap:12px}
+    label{font-size:12px;color:var(--muted);display:grid;gap:7px}
+    input,select,textarea{
+      width:100%;border:1px solid var(--line);background:#0d0e10;color:var(--text);
+      border-radius:12px;padding:11px 12px;outline:none;
+    }
+    input:focus,select:focus,textarea:focus{border-color:#555}
+    .row{display:flex;gap:8px;align-items:center}
+    .row>*{flex:1}
+    .btn{
+      border:1px solid var(--line);background:#18191c;color:var(--text);
+      border-radius:12px;padding:11px 13px;font-weight:700;transition:.18s;
+    }
+    .btn:hover{transform:translateY(-1px);border-color:#4a4d53}
+    .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
+    .btn.live{background:#d60000;border-color:#ff4038}
+    .btn.green{background:#0f3e1d;border-color:#246f38}
+    .btn.blue{background:#0b2d50;border-color:#18578f}
+    .btn.warn{background:#3b2e00;border-color:#806200}
+    .btn.ghost{background:transparent}
+    .btn.small{padding:8px 10px;font-size:12px}
+    .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+    .stage-panel{padding:14px}
+    .stage-wrap{
+      position:relative;width:100%;aspect-ratio:16/9;background:#000;
+      border-radius:16px;overflow:hidden;border:1px solid #2c2e33;
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.02);
+    }
+    canvas{width:100%;height:100%;display:block;background:#000}
+    .preview-badge{
+      position:absolute;left:12px;top:12px;z-index:3;
+      background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.15);
+      border-radius:999px;padding:7px 10px;font-size:11px;font-weight:800;letter-spacing:.08em
+    }
+    .meter{height:9px;background:#0b0b0c;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+    .meter span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--yellow),var(--accent));transition:width .07s}
+    .controls{
+      display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px;
+    }
+    .scene-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .scene{
+      border:1px solid var(--line);background:#101113;border-radius:13px;padding:12px;text-align:left;
+      color:var(--text);min-height:78px;position:relative;
+    }
+    .scene.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,59,48,.12)}
+    .scene strong{display:block;font-size:13px}
+    .scene small{display:block;color:var(--muted);margin-top:4px}
+    .scene .num{position:absolute;right:9px;top:8px;font-size:11px;color:#666}
+    .switch{
+      display:flex;align-items:center;justify-content:space-between;
+      border:1px solid var(--line);background:#101113;padding:10px 11px;border-radius:12px
+    }
+    .switch span{font-size:13px}
+    .switch input{width:auto}
+    .source-list{display:grid;gap:8px}
+    .source-item{
+      display:flex;gap:9px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:#101113
+    }
+    .source-icon{width:32px;height:32px;border-radius:9px;background:#202126;display:grid;place-items:center}
+    .source-item div{min-width:0}
+    .source-item strong{font-size:12px;display:block}
+    .source-item small{font-size:11px;color:var(--muted)}
+    .right-panel .panel{margin-bottom:14px}
+    .log{
+      min-height:130px;max-height:220px;overflow:auto;background:#090a0b;border:1px solid var(--line);
+      border-radius:12px;padding:10px;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:#bfc3ca;
+    }
+    .notice{
+      padding:11px 12px;border-radius:12px;border:1px solid #5d4811;background:#2a2108;
+      color:#ffe49b;font-size:12px;line-height:1.45
+    }
+    .livebar{
+      margin-top:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;
+      padding:12px;border-radius:14px;background:#0e0f11;border:1px solid var(--line)
+    }
+    .livebar .info{font-size:12px;color:var(--muted)}
+    .livebar .info strong{color:var(--text)}
+    .kbd{border:1px solid #444;background:#1b1c1f;border-radius:6px;padding:1px 6px;font-size:10px}
+    .hidden{display:none!important}
+    .file-preview{max-width:100%;max-height:54px;display:none}
+    .footer-note{font-size:11px;color:#70737a;text-align:center;padding:8px 0 2px}
+    @media(max-width:1100px){
+      .layout{grid-template-columns:260px 1fr}
+      .right-panel{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+      .right-panel .panel{margin:0}
+    }
+    @media(max-width:760px){
+      header{align-items:flex-start}
+      .top-actions{flex-direction:column;align-items:stretch}
+      .layout{grid-template-columns:1fr;padding:9px;gap:9px}
+      .right-panel{grid-template-columns:1fr}
+      .controls{grid-template-columns:1fr 1fr}
+      .brand p{display:none}
+      .stage-panel{padding:8px}
+      .panel{border-radius:14px}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="mark">M</div>
+      <div>
+        <h1>MEYDEN LIVE STUDIO V1</h1>
+        <p>Structurer • Créer • Élever — Studio de production WebRTC</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="status-pill"><span id="statusDot" class="dot"></span><span id="globalStatus">Studio non initialisé</span></div>
+      <button id="saveBtn" class="btn small ghost">Sauvegarder</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <div class="panel-head"><h2>Sources</h2><span class="kbd">V1</span></div>
+      <div class="panel-body stack">
+        <label>Caméra
+          <select id="cameraSelect"><option value="">Aucune caméra</option></select>
+        </label>
+        <label>Microphone
+          <select id="micSelect"><option value="">Aucun microphone</option></select>
+        </label>
+
+        <div class="row">
+          <button id="initBtn" class="btn primary">Activer studio</button>
+          <button id="refreshDevicesBtn" class="btn">Actualiser</button>
+        </div>
+
+        <div class="source-list">
+          <div class="source-item">
+            <div class="source-icon">🎥</div>
+            <div><strong>Caméra principale</strong><small id="cameraState">Non connectée</small></div>
+          </div>
+          <div class="source-item">
+            <div class="source-icon">🎙️</div>
+            <div><strong>Audio principal</strong><small id="micState">Non connecté</small></div>
+          </div>
+          <div class="source-item">
+            <div class="source-icon">🖥️</div>
+            <div><strong>Partage d’écran</strong><small id="screenState">Inactif</small></div>
+          </div>
+        </div>
+
+        <button id="screenBtn" class="btn blue">Partager l’écran</button>
+
+        <div class="switch"><span>Caméra active</span><input id="cameraToggle" type="checkbox" checked></div>
+        <div class="switch"><span>Micro actif</span><input id="micToggle" type="checkbox" checked></div>
+        <div class="switch"><span>Afficher le logo</span><input id="logoToggle" type="checkbox" checked></div>
+        <div class="switch"><span>Afficher le bandeau</span><input id="lowerToggle" type="checkbox" checked></div>
+
+        <label>Logo PNG
+          <input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp">
+        </label>
+        <img id="logoPreview" class="file-preview" alt="Aperçu logo">
+      </div>
+    </aside>
+
+    <section class="panel stage-panel">
+      <div class="stage-wrap">
+        <div class="preview-badge">PROGRAM</div>
+        <canvas id="stage" width="1280" height="720"></canvas>
+        <video id="cameraVideo" playsinline muted class="hidden"></video>
+        <video id="screenVideo" playsinline muted class="hidden"></video>
+      </div>
+
+      <div class="controls">
+        <button id="scene1Btn" class="btn primary">Scène 1</button>
+        <button id="scene2Btn" class="btn">Scène 2</button>
+        <button id="scene3Btn" class="btn">Scène 3</button>
+        <button id="fadeBtn" class="btn warn">Fondu</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="row" style="margin-bottom:7px"><span style="font-size:12px;color:var(--muted)">Niveau audio</span><span id="dbLabel" style="font-size:11px;color:var(--muted);text-align:right">— dB</span></div>
+        <div class="meter"><span id="audioMeter"></span></div>
+      </div>
+
+      <div class="livebar">
+        <div class="info">
+          <strong id="programLabel">Scène 1 — Caméra</strong><br>
+          <span id="resolutionLabel">1280 × 720 • 30 fps</span>
+        </div>
+        <div class="row" style="flex:0 0 auto">
+          <button id="recordBtn" class="btn green">Enregistrer</button>
+          <button id="liveBtn" class="btn live">Démarrer le direct</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right-panel">
+      <section class="panel">
+        <div class="panel-head"><h2>Scènes</h2></div>
+        <div class="panel-body">
+          <div class="scene-grid">
+            <button class="scene active" data-scene="1"><span class="num">1</span><strong>Caméra</strong><small>Plein écran + bandeau</small></button>
+            <button class="scene" data-scene="2"><span class="num">2</span><strong>Écran</strong><small>Partage d’écran</small></button>
+            <button class="scene" data-scene="3"><span class="num">3</span><strong>Double vue</strong><small>Écran + caméra</small></button>
+            <button class="scene" data-scene="4"><span class="num">4</span><strong>Pause</strong><small>Carte d’attente</small></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Habillage</h2></div>
+        <div class="panel-body stack">
+          <label>Titre du direct
+            <input id="titleInput" value="MEYDEN LIVE">
+          </label>
+          <label>Sous-titre
+            <input id="subtitleInput" value="Diffusion indépendante du Québec">
+          </label>
+          <label>Nom / invité
+            <input id="nameInput" value="Matthieu Prudhomme">
+          </label>
+          <label>Fonction
+            <input id="roleInput" value="Fondateur et directeur artistique">
+          </label>
+          <label>Couleur principale
+            <input id="accentInput" type="color" value="#ff3b30" style="height:44px;padding:6px">
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Diffusion</h2></div>
+        <div class="panel-body stack">
+          <div class="notice">
+            Cette V1 prépare et compose le signal dans le navigateur. Pour diffuser vers Owncast, configure une passerelle WebRTC/WHIP sur DigitalOcean.
+          </div>
+          <label>URL WHIP
+            <input id="whipUrl" placeholder="https://live.meyden.ca/whip">
+          </label>
+          <label>Jeton de diffusion
+            <input id="whipToken" type="password" placeholder="Jeton privé">
+          </label>
+          <label>Page publique Owncast
+            <input id="publicUrl" value="http://147.182.151.74:8080">
+          </label>
+          <div class="row">
+            <button id="testPublicBtn" class="btn">Ouvrir Owncast</button>
+            <button id="copyConfigBtn" class="btn">Copier config</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Journal</h2><button id="clearLogBtn" class="btn small ghost">Effacer</button></div>
+        <div class="panel-body">
+          <div id="log" class="log"></div>
+          <div class="footer-note">Meyden Live Studio V1 — prototype opérationnel navigateur</div>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+
+  const els = {
+    canvas: $("#stage"), cameraVideo: $("#cameraVideo"), screenVideo: $("#screenVideo"),
+    cameraSelect: $("#cameraSelect"), micSelect: $("#micSelect"),
+    initBtn: $("#initBtn"), refreshDevicesBtn: $("#refreshDevicesBtn"),
+    screenBtn: $("#screenBtn"), cameraToggle: $("#cameraToggle"), micToggle: $("#micToggle"),
+    logoToggle: $("#logoToggle"), lowerToggle: $("#lowerToggle"), logoFile: $("#logoFile"),
+    logoPreview: $("#logoPreview"), audioMeter: $("#audioMeter"), dbLabel: $("#dbLabel"),
+    statusDot: $("#statusDot"), globalStatus: $("#globalStatus"), cameraState: $("#cameraState"),
+    micState: $("#micState"), screenState: $("#screenState"), programLabel: $("#programLabel"),
+    resolutionLabel: $("#resolutionLabel"), titleInput: $("#titleInput"), subtitleInput: $("#subtitleInput"),
+    nameInput: $("#nameInput"), roleInput: $("#roleInput"), accentInput: $("#accentInput"),
+    recordBtn: $("#recordBtn"), liveBtn: $("#liveBtn"), fadeBtn: $("#fadeBtn"),
+    whipUrl: $("#whipUrl"), whipToken: $("#whipToken"), publicUrl: $("#publicUrl"),
+    testPublicBtn: $("#testPublicBtn"), copyConfigBtn: $("#copyConfigBtn"), clearLogBtn: $("#clearLogBtn"),
+    log: $("#log"), saveBtn: $("#saveBtn")
+  };
+
+  const ctx = els.canvas.getContext("2d");
+  let cameraStream = null, screenStream = null, audioCtx = null, analyser = null;
+  let logoImage = null, currentScene = 1, previousScene = 1, fade = 1, fadeDirection = 0;
+  let recorder = null, recordedChunks = [], isRecording = false, isLive = false;
+  let whipPc = null;
+  let animationId = null;
+
+  const stateKey = "meyden-live-studio-v1";
+
+  function log(message, type="info"){
+    const time = new Date().toLocaleTimeString("fr-CA",{hour12:false});
+    const prefix = type==="error" ? "ERREUR" : type==="ok" ? "OK" : "INFO";
+    els.log.innerHTML += `[${time}] ${prefix} — ${escapeHtml(message)}<br>`;
+    els.log.scrollTop = els.log.scrollHeight;
+  }
+  function escapeHtml(str){return String(str).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+  function setStatus(text, mode=""){
+    els.globalStatus.textContent = text;
+    els.statusDot.className = "dot" + (mode ? " "+mode : "");
+  }
+
+  async function listDevices(){
+    if (!navigator.mediaDevices?.enumerateDevices) {
+      log("Ce navigateur ne permet pas l’énumération des périphériques.","error");
+      return;
+    }
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cams = devices.filter(d=>d.kind==="videoinput");
+    const mics = devices.filter(d=>d.kind==="audioinput");
+    const camValue = els.cameraSelect.value;
+    const micValue = els.micSelect.value;
+
+    els.cameraSelect.innerHTML = '<option value="">Caméra par défaut</option>';
+    els.micSelect.innerHTML = '<option value="">Microphone par défaut</option>';
+    cams.forEach((d,i)=>els.cameraSelect.insertAdjacentHTML("beforeend",`<option value="${d.deviceId}">${escapeHtml(d.label || "Caméra "+(i+1))}</option>`));
+    mics.forEach((d,i)=>els.micSelect.insertAdjacentHTML("beforeend",`<option value="${d.deviceId}">${escapeHtml(d.label || "Microphone "+(i+1))}</option>`));
+    if ([...els.cameraSelect.options].some(o=>o.value===camValue)) els.cameraSelect.value=camValue;
+    if ([...els.micSelect.options].some(o=>o.value===micValue)) els.micSelect.value=micValue;
+    log(`${cams.length} caméra(s) et ${mics.length} microphone(s) détecté(s).`,"ok");
+  }
+
+  async function initStudio(){
+    try{
+      if (cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
+      const constraints = {
+        video: els.cameraToggle.checked ? {
+          deviceId: els.cameraSelect.value ? {exact:els.cameraSelect.value} : undefined,
+          width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}
+        } : false,
+        audio: els.micToggle.checked ? {
+          deviceId: els.micSelect.value ? {exact:els.micSelect.value} : undefined,
+          echoCancellation:true,noiseSuppression:true,autoGainControl:true
+        } : false
+      };
+      cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+      els.cameraVideo.srcObject = cameraStream;
+      await els.cameraVideo.play();
+      els.cameraState.textContent = cameraStream.getVideoTracks().length ? "Connectée" : "Désactivée";
+      els.micState.textContent = cameraStream.getAudioTracks().length ? "Connecté" : "Désactivé";
+      setupAudioMeter(cameraStream);
+      await listDevices();
+      setStatus("Studio prêt","ready");
+      log("Studio activé avec succès.","ok");
+    }catch(err){
+      setStatus("Accès refusé");
+      log(err.message || "Impossible d’activer la caméra ou le micro.","error");
+    }
+  }
+
+  function setupAudioMeter(stream){
+    try{
+      if(audioCtx) audioCtx.close();
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+    }catch(e){ log("Le vumètre audio n’a pas pu être initialisé.","error"); }
+  }
+
+  async function toggleScreen(){
+    if(screenStream){
+      screenStream.getTracks().forEach(t=>t.stop());
+      screenStream=null; els.screenVideo.srcObject=null;
+      els.screenState.textContent="Inactif"; els.screenBtn.textContent="Partager l’écran";
+      log("Partage d’écran arrêté.");
+      return;
+    }
+    try{
+      screenStream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:true});
+      els.screenVideo.srcObject=screenStream;
+      await els.screenVideo.play();
+      els.screenState.textContent="Actif"; els.screenBtn.textContent="Arrêter le partage";
+      screenStream.getVideoTracks()[0].addEventListener("ended",()=>{screenStream=null;els.screenState.textContent="Inactif";els.screenBtn.textContent="Partager l’écran"});
+      log("Partage d’écran activé.","ok");
+    }catch(err){ log(err.message || "Partage d’écran annulé.","error"); }
+  }
+
+  function roundedRect(c,x,y,w,h,r){
+    c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();
+  }
+
+  function drawCover(video,x,y,w,h){
+    if(!video || video.readyState<2) return false;
+    const vw=video.videoWidth||1280,vh=video.videoHeight||720;
+    const scale=Math.max(w/vw,h/vh),dw=vw*scale,dh=vh*scale;
+    ctx.drawImage(video,x+(w-dw)/2,y+(h-dh)/2,dw,dh); return true;
+  }
+  function drawContain(video,x,y,w,h){
+    if(!video || video.readyState<2) return false;
+    const vw=video.videoWidth||1280,vh=video.videoHeight||720;
+    const scale=Math.min(w/vw,h/vh),dw=vw*scale,dh=vh*scale;
+    ctx.drawImage(video,x+(w-dw)/2,y+(h-dh)/2,dw,dh); return true;
+  }
+
+  function drawBackground(){
+    const g=ctx.createLinearGradient(0,0,1280,720);
+    g.addColorStop(0,"#111214");g.addColorStop(1,"#050505");
+    ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);
+    ctx.strokeStyle="rgba(255,255,255,.04)";
+    for(let i=0;i<14;i++){ctx.beginPath();ctx.moveTo(i*100,0);ctx.lineTo(i*100-250,720);ctx.stroke()}
+  }
+
+  function drawBranding(){
+    const accent=els.accentInput.value;
+    if(els.logoToggle.checked){
+      if(logoImage){
+        const maxW=180,maxH=88,scale=Math.min(maxW/logoImage.width,maxH/logoImage.height,1);
+        ctx.drawImage(logoImage,38,34,logoImage.width*scale,logoImage.height*scale);
+      }else{
+        ctx.fillStyle=accent;roundedRect(ctx,38,34,70,70,18);ctx.fill();
+        ctx.fillStyle="#fff";ctx.font="900 38px Inter,Arial";ctx.textAlign="center";ctx.fillText("M",73,82);
+        ctx.textAlign="left";
+      }
+    }
+    if(els.lowerToggle.checked){
+      const x=38,y=575,w=720,h=105;
+      ctx.fillStyle="rgba(0,0,0,.72)";roundedRect(ctx,x,y,w,h,18);ctx.fill();
+      ctx.fillStyle=accent;roundedRect(ctx,x,y,12,h,8);ctx.fill();
+      ctx.fillStyle="#fff";ctx.font="800 30px Inter,Arial";ctx.fillText(els.nameInput.value||"Invité",70,618);
+      ctx.fillStyle="#c5c7cc";ctx.font="500 20px Inter,Arial";ctx.fillText(els.roleInput.value||"",70,651);
+    }
+    ctx.fillStyle="rgba(0,0,0,.68)";roundedRect(ctx,1000,36,242,62,15);ctx.fill();
+    ctx.fillStyle=accent;ctx.beginPath();ctx.arc(1032,67,8,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff";ctx.font="800 18px Inter,Arial";ctx.fillText("MEYDEN LIVE",1052,73);
+  }
+
+  function renderScene(scene, alpha=1){
+    ctx.save();ctx.globalAlpha=alpha;
+    drawBackground();
+    if(scene===1){
+      if(!drawCover(els.cameraVideo,0,0,1280,720)){
+        ctx.fillStyle="#fff";ctx.font="700 40px Inter,Arial";ctx.textAlign="center";ctx.fillText("CAMÉRA NON ACTIVÉE",640,360);ctx.textAlign="left";
+      }
+    }else if(scene===2){
+      if(!drawContain(els.screenVideo,0,0,1280,720)){
+        ctx.fillStyle="#fff";ctx.font="700 40px Inter,Arial";ctx.textAlign="center";ctx.fillText("PARTAGE D’ÉCRAN INACTIF",640,360);ctx.textAlign="left";
+      }
+    }else if(scene===3){
+      drawContain(els.screenVideo,0,0,1280,720);
+      ctx.fillStyle="rgba(0,0,0,.35)";ctx.fillRect(0,0,1280,720);
+      ctx.save();roundedRect(ctx,890,390,340,240,20);ctx.clip();
+      if(!drawCover(els.cameraVideo,890,390,340,240)){ctx.fillStyle="#111";ctx.fillRect(890,390,340,240)}
+      ctx.restore();
+      ctx.strokeStyle=els.accentInput.value;ctx.lineWidth=5;roundedRect(ctx,890,390,340,240,20);ctx.stroke();
+    }else{
+      const accent=els.accentInput.value;
+      ctx.fillStyle=accent;ctx.font="900 34px Inter,Arial";ctx.fillText(els.titleInput.value||"MEYDEN LIVE",70,290);
+      ctx.fillStyle="#fff";ctx.font="900 72px Inter,Arial";ctx.fillText("LE DIRECT COMMENCE",70,380);
+      ctx.fillStyle="#c9cbd0";ctx.font="500 28px Inter,Arial";ctx.fillText(els.subtitleInput.value||"",70,430);
+    }
+    if(scene!==4) drawBranding();
+    ctx.restore();
+  }
+
+  function render(){
+    ctx.clearRect(0,0,1280,720);
+    if(fadeDirection!==0){
+      fade += fadeDirection*0.06;
+      if(fade<=0){fade=0;currentScene=previousScene;fadeDirection=1}
+      if(fade>=1){fade=1;fadeDirection=0}
+      renderScene(currentScene,fade);
+    }else renderScene(currentScene,1);
+
+    if(analyser){
+      const arr=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(arr);
+      const avg=arr.reduce((a,b)=>a+b,0)/arr.length;
+      const pct=Math.min(100,avg/1.4);
+      els.audioMeter.style.width=pct+"%";
+      const db = avg>0 ? Math.round(20*Math.log10(avg/255)) : -60;
+      els.dbLabel.textContent=db+" dB";
+    }
+    animationId=requestAnimationFrame(render);
+  }
+
+  function setScene(n){
+    if(n===2 && !screenStream) log("La scène Écran est sélectionnée, mais aucun écran n’est partagé.","error");
+    previousScene=n; currentScene=n;
+    $$(".scene").forEach(b=>b.classList.toggle("active",Number(b.dataset.scene)===n));
+    [$("#scene1Btn"),$("#scene2Btn"),$("#scene3Btn")].forEach((b,i)=>b.classList.toggle("primary",i+1===n));
+    const labels={1:"Scène 1 — Caméra",2:"Scène 2 — Écran",3:"Scène 3 — Double vue",4:"Scène 4 — Pause"};
+    els.programLabel.textContent=labels[n];
+    log(`Passage à la scène ${n}.`);
+  }
+
+  function fadeTransition(){
+    previousScene=currentScene;
+    fadeDirection=-1;
+    log("Transition fondu déclenchée.");
+  }
+
+  function getProgramStream(){
+    const canvasStream=els.canvas.captureStream(30);
+    const audioTracks=[];
+    if(cameraStream && els.micToggle.checked) audioTracks.push(...cameraStream.getAudioTracks());
+    return new MediaStream([...canvasStream.getVideoTracks(),...audioTracks]);
+  }
+
+  async function toggleRecording(){
+    if(isRecording){
+      recorder.stop(); isRecording=false; els.recordBtn.textContent="Enregistrer"; els.recordBtn.classList.remove("live");
+      log("Enregistrement arrêté.","ok"); return;
+    }
+    try{
+      recordedChunks=[];
+      const stream=getProgramStream();
+      const mimeTypes=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+      const mimeType=mimeTypes.find(t=>MediaRecorder.isTypeSupported(t)) || "";
+      recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined);
+      recorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};
+      recorder.onstop=()=>{
+        const blob=new Blob(recordedChunks,{type:recorder.mimeType||"video/webm"});
+        const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+        a.download=`meyden-live-${new Date().toISOString().replace(/[:.]/g,"-")}.webm`;
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      };
+      recorder.start(1000);isRecording=true;els.recordBtn.textContent="Arrêter l’enregistrement";els.recordBtn.classList.add("live");
+      log("Enregistrement local démarré.","ok");
+    }catch(err){log(err.message||"Impossible de démarrer l’enregistrement.","error")}
+  }
+
+  async function startWhip(){
+    if(isLive){
+      if(whipPc){whipPc.close();whipPc=null}
+      isLive=false;els.liveBtn.textContent="Démarrer le direct";setStatus("Studio prêt","ready");
+      log("Direct arrêté.");return;
+    }
+    const endpoint=els.whipUrl.value.trim();
+    if(!endpoint){
+      log("Ajoute l’URL WHIP de la passerelle DigitalOcean avant de démarrer le direct.","error");
+      alert("La composition du studio fonctionne, mais une URL WHIP est nécessaire pour envoyer le signal vers Owncast.");
+      return;
+    }
+    try{
+      const stream=getProgramStream();
+      whipPc=new RTCPeerConnection();
+      stream.getTracks().forEach(track=>whipPc.addTrack(track,stream));
+      const offer=await whipPc.createOffer();
+      await whipPc.setLocalDescription(offer);
+      await waitIceGatheringComplete(whipPc);
+      const headers={"Content-Type":"application/sdp"};
+      const token=els.whipToken.value.trim();
+      if(token) headers["Authorization"]="Bearer "+token;
+      const res=await fetch(endpoint,{method:"POST",headers,body:whipPc.localDescription.sdp});
+      if(!res.ok) throw new Error(`WHIP a répondu ${res.status}`);
+      const answer=await res.text();
+      await whipPc.setRemoteDescription({type:"answer",sdp:answer});
+      isLive=true;els.liveBtn.textContent="Arrêter le direct";setStatus("EN DIRECT","live");
+      log("Signal WebRTC envoyé à la passerelle WHIP.","ok");
+    }catch(err){
+      if(whipPc){whipPc.close();whipPc=null}
+      log(err.message||"Échec de connexion WHIP.","error");
+    }
+  }
+
+  function waitIceGatheringComplete(pc){
+    if(pc.iceGatheringState==="complete") return Promise.resolve();
+    return new Promise(resolve=>{
+      const f=()=>{if(pc.iceGatheringState==="complete"){pc.removeEventListener("icegatheringstatechange",f);resolve()}};
+      pc.addEventListener("icegatheringstatechange",f);
+      setTimeout(resolve,3000);
+    });
+  }
+
+  function saveSettings(){
+    const data={
+      title:els.titleInput.value,subtitle:els.subtitleInput.value,name:els.nameInput.value,role:els.roleInput.value,
+      accent:els.accentInput.value,whipUrl:els.whipUrl.value,publicUrl:els.publicUrl.value,
+      lower:els.lowerToggle.checked,logo:els.logoToggle.checked
+    };
+    localStorage.setItem(stateKey,JSON.stringify(data));log("Réglages sauvegardés localement.","ok");
+  }
+  function loadSettings(){
+    try{
+      const d=JSON.parse(localStorage.getItem(stateKey)||"null"); if(!d)return;
+      els.titleInput.value=d.title||els.titleInput.value;els.subtitleInput.value=d.subtitle||els.subtitleInput.value;
+      els.nameInput.value=d.name||els.nameInput.value;els.roleInput.value=d.role||els.roleInput.value;
+      els.accentInput.value=d.accent||els.accentInput.value;els.whipUrl.value=d.whipUrl||"";
+      els.publicUrl.value=d.publicUrl||els.publicUrl.value;els.lowerToggle.checked=d.lower!==false;els.logoToggle.checked=d.logo!==false;
+      log("Réglages locaux restaurés.");
+    }catch(e){}
+  }
+
+  els.initBtn.addEventListener("click",initStudio);
+  els.refreshDevicesBtn.addEventListener("click",listDevices);
+  els.cameraSelect.addEventListener("change",()=>cameraStream&&initStudio());
+  els.micSelect.addEventListener("change",()=>cameraStream&&initStudio());
+  els.cameraToggle.addEventListener("change",()=>{cameraStream?.getVideoTracks().forEach(t=>t.enabled=els.cameraToggle.checked);els.cameraState.textContent=els.cameraToggle.checked?"Connectée":"Désactivée"});
+  els.micToggle.addEventListener("change",()=>{cameraStream?.getAudioTracks().forEach(t=>t.enabled=els.micToggle.checked);els.micState.textContent=els.micToggle.checked?"Connecté":"Désactivé"});
+  els.screenBtn.addEventListener("click",toggleScreen);
+  els.recordBtn.addEventListener("click",toggleRecording);
+  els.liveBtn.addEventListener("click",startWhip);
+  els.fadeBtn.addEventListener("click",fadeTransition);
+  els.saveBtn.addEventListener("click",saveSettings);
+  els.testPublicBtn.addEventListener("click",()=>window.open(els.publicUrl.value.trim()||"http://147.182.151.74:8080","_blank"));
+  els.copyConfigBtn.addEventListener("click",async()=>{
+    const cfg=`MEYDEN LIVE STUDIO V1\nWHIP: ${els.whipUrl.value}\nOwncast public: ${els.publicUrl.value}`;
+    await navigator.clipboard.writeText(cfg);log("Configuration copiée.","ok");
+  });
+  els.clearLogBtn.addEventListener("click",()=>els.log.innerHTML="");
+  els.logoFile.addEventListener("change",()=>{
+    const f=els.logoFile.files[0];if(!f)return;
+    const url=URL.createObjectURL(f);logoImage=new Image();logoImage.onload=()=>{URL.revokeObjectURL(url);log("Logo chargé.","ok")};logoImage.src=url;
+    els.logoPreview.src=url;els.logoPreview.style.display="block";
+  });
+  $$(".scene").forEach(b=>b.addEventListener("click",()=>setScene(Number(b.dataset.scene))));
+  $("#scene1Btn").addEventListener("click",()=>setScene(1));
+  $("#scene2Btn").addEventListener("click",()=>setScene(2));
+  $("#scene3Btn").addEventListener("click",()=>setScene(3));
+
+  loadSettings();
+  listDevices().catch(()=>{});
+  render();
+  log("Meyden Live Studio V1 chargé.");
+})();
+</script>
+</body>
+</html>
